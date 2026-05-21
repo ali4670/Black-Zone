@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BLACK-ZONE</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --espresso:#0d0905;--crema:#e8d5b0;--terracotta:#c4673a;--gold:#c9a84c;--warm-black:#1a1209;
+  --smoke:#2d2318;--mist:rgba(232,213,176,0.08);--font-serif:'Playfair Display',serif;--font-sans:'DM Sans',sans-serif
+}
+html{scroll-behavior:smooth}
+body{background:var(--espresso);color:var(--crema);font-family:var(--font-sans);overflow-x:hidden;cursor:none}
+
+.cursor{position:fixed;width:8px;height:8px;background:var(--gold);border-radius:50%;pointer-events:none;z-index:9999;mix-blend-mode:difference;top:0;left:0}
+.cursor-ring{position:fixed;width:44px;height:44px;border:1.5px solid var(--gold);border-radius:50%;pointer-events:none;z-index:9998;mix-blend-mode:difference;top:0;left:0;display:flex;align-items:center;justify-content:center;transition:width 0.3s cubic-bezier(0.23, 1, 0.32, 1), height 0.3s cubic-bezier(0.23, 1, 0.32, 1), border-radius 0.3s, background 0.3s}
+.cursor-text{color:var(--espresso);font-size:0.55rem;font-weight:900;letter-spacing:0.1em;text-transform:uppercase;opacity:0;transform:scale(0.5);transition:all 0.3s;white-space:nowrap}
+.cursor-ring.active{width:80px;height:80px;background:var(--gold);border-color:transparent}
+.cursor-ring.active .cursor-text{opacity:1;transform:scale(1)}
+.cursor-ring.link-hover{width:60px;height:60px;border-width:1px;border-color:var(--gold)}
+.cursor-ring.magnetic{transition: width 0.3s, height 0.3s, transform 0.1s !important;}
+
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;padding:1.5rem 3rem;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(to bottom,rgba(13,9,5,0.9),transparent);backdrop-filter:blur(8px)}
+.nav-logo{font-family:var(--font-serif);font-size:1.4rem;font-weight:900;letter-spacing:0.12em;color:var(--crema);text-transform:uppercase}
+.nav-logo span{color:var(--gold)}
+.nav-links{display:flex;gap:2.5rem;list-style:none}
+.nav-links a{color:rgba(232,213,176,0.7);text-decoration:none;font-size:0.8rem;letter-spacing:0.15em;text-transform:uppercase;transition:color 0.3s}
+.nav-links a:hover{color:var(--gold)}
+.nav-cta{background:var(--gold);color:var(--espresso);padding:0.6rem 1.5rem;font-size:0.75rem;letter-spacing:0.1em;text-transform:uppercase;font-weight:500;border:none;cursor:none}
+
+canvas#bg{position:fixed;top:0;left:0;z-index:0;pointer-events:none}
+
+section{position:relative;z-index:1}
+
+#hero{height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.hero-content{text-align:center;position:relative;z-index:2}
+.hero-eyebrow{font-size:0.7rem;letter-spacing:0.4em;text-transform:uppercase;color:var(--gold);margin-bottom:1.5rem;opacity:0;animation:fadeUp 1s 0.3s forwards}
+.hero-title{font-family:var(--font-serif);font-size:clamp(5rem,12vw,11rem);font-weight:900;line-height:0.88;color:var(--crema);text-transform:uppercase;opacity:0;animation:fadeUp 1.2s 0.5s forwards}
+.hero-title em{font-style:italic;color:var(--gold)}
+.hero-sub{font-size:1rem;color:rgba(232,213,176,0.5);margin-top:2rem;letter-spacing:0.08em;opacity:0;animation:fadeUp 1s 0.9s forwards}
+.hero-scroll{position:absolute;bottom:3rem;left:50%;transform:translateX(-50%);font-size:0.65rem;letter-spacing:0.3em;text-transform:uppercase;color:rgba(232,213,176,0.4);opacity:0;animation:fadeUp 1s 1.3s forwards}
+.hero-scroll::after{content:'';display:block;width:1px;height:60px;background:linear-gradient(to bottom,rgba(201,168,76,0.6),transparent);margin:1rem auto 0}
+.steam{position:absolute;width:100%;height:100%;top:0;left:0;pointer-events:none}
+
+#story{min-height:100vh;padding:10rem 3rem;display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:center;border-top:0.5px solid rgba(201,168,76,0.15)}
+.story-num{font-family:var(--font-serif);font-size:8rem;font-weight:900;color:rgba(201,168,76,0.08);line-height:1;position:absolute;top:-3rem;left:-2rem}
+.story-label{font-size:0.65rem;letter-spacing:0.35em;text-transform:uppercase;color:var(--terracotta);margin-bottom:1.5rem}
+.story-heading{font-family:var(--font-serif);font-size:clamp(2.5rem,5vw,4.5rem);font-weight:700;line-height:1.05;margin-bottom:2rem}
+.story-body{font-size:0.95rem;line-height:1.9;color:rgba(232,213,176,0.6);max-width:44ch}
+.story-visual{position:relative;height:500px;display:flex;align-items:center;justify-content:center}
+.cup-wrap{position:relative}
+.cup-3d{width:220px;height:220px;position:relative;animation:float 6s ease-in-out infinite}
+.cup-3d svg{filter:drop-shadow(0 30px 60px rgba(201,168,76,0.3))}
+
+#menu{padding:8rem 3rem;border-top:0.5px solid rgba(201,168,76,0.1)}
+.section-header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:5rem}
+.section-title{font-family:var(--font-serif);font-size:clamp(3rem,6vw,5.5rem);font-weight:900;line-height:0.9}
+.section-title em{font-style:italic;color:var(--gold)}
+.view-all{font-size:0.7rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);text-decoration:none;border-bottom:1px solid rgba(201,168,76,0.3);padding-bottom:4px;cursor:none}
+.menu-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5px;background:rgba(201,168,76,0.08)}
+.menu-card{background:var(--warm-black);padding:2.5rem 2rem;position:relative;overflow:hidden;cursor:none;transition:background 0.4s}
+.menu-card:hover{background:var(--smoke)}
+.menu-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent 60%,rgba(201,168,76,0.04));transition:opacity 0.4s}
+.menu-card:hover::before{opacity:0}
+.card-num{font-family:var(--font-serif);font-size:5rem;font-weight:900;color:rgba(201,168,76,0.06);position:absolute;top:1rem;right:1.5rem;line-height:1}
+.card-img{width:80px;height:80px;margin-bottom:2rem;position:relative;z-index:1}
+.card-name{font-family:var(--font-serif);font-size:1.5rem;font-weight:700;margin-bottom:0.75rem;position:relative;z-index:1}
+.card-desc{font-size:0.8rem;line-height:1.7;color:rgba(232,213,176,0.5);margin-bottom:1.5rem;position:relative;z-index:1}
+.card-price{font-size:1rem;color:var(--gold);font-weight:500;position:relative;z-index:1}
+.card-bar{position:absolute;bottom:0;left:0;width:0;height:2px;background:var(--gold);transition:width 0.5s ease}
+.menu-card:hover .card-bar{width:100%}
+.flavor-dots{display:flex;gap:6px;margin-bottom:1.5rem;position:relative;z-index:1}
+.dot{width:6px;height:6px;border-radius:50%}
+
+#process{padding:8rem 3rem;border-top:0.5px solid rgba(201,168,76,0.1);text-align:center}
+.process-title{font-family:var(--font-serif);font-size:clamp(3rem,6vw,5rem);font-weight:900;margin-bottom:1rem}
+.process-sub{color:rgba(232,213,176,0.5);font-size:0.95rem;margin-bottom:5rem;letter-spacing:0.05em}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:0;position:relative}
+.steps::before{content:'';position:absolute;top:60px;left:10%;right:10%;height:1px;background:linear-gradient(to right,transparent,rgba(201,168,76,0.3),var(--gold),rgba(201,168,76,0.3),transparent)}
+.step{padding:0 1rem;text-align:center;position:relative}
+.step-icon{width:120px;height:120px;margin:0 auto 2rem;position:relative}
+.step-icon-inner{width:80px;height:80px;margin:0 auto;border:1px solid rgba(201,168,76,0.25);display:flex;align-items:center;justify-content:center;position:relative;background:var(--warm-black);transition:border-color 0.3s,transform 0.4s}
+.step-icon-inner:hover{border-color:var(--gold);transform:scale(1.05)}
+.step-icon svg{width:36px;height:36px}
+.step-label{font-size:0.65rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);margin-bottom:0.5rem}
+.step-desc{font-size:0.8rem;line-height:1.7;color:rgba(232,213,176,0.45)}
+
+#locations{padding:8rem 3rem;border-top:0.5px solid rgba(201,168,76,0.1)}
+.locations-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:5rem;align-items:start;margin-top:4rem}
+.globe-wrap{position:relative;display:flex;align-items:center;justify-content:center}
+canvas#globe{border-radius:50%;border:1px solid rgba(201,168,76,0.1)}
+.location-cards{display:flex;flex-direction:column;gap:1.5rem}
+.loc-card{background:rgba(232,213,176,0.03);border:0.5px solid rgba(201,168,76,0.15);padding:1.5rem 2rem;cursor:none;transition:background 0.3s,border-color 0.3s;position:relative;overflow:hidden}
+.loc-card.active,.loc-card:hover{background:rgba(201,168,76,0.06);border-color:rgba(201,168,76,0.4)}
+.loc-card::before{content:'';position:absolute;left:0;top:0;width:3px;height:0;background:var(--gold);transition:height 0.4s}
+.loc-card.active::before,.loc-card:hover::before{height:100%}
+.loc-city{font-family:var(--font-serif);font-size:1.4rem;font-weight:700;margin-bottom:0.4rem}
+.loc-addr{font-size:0.78rem;color:rgba(232,213,176,0.45);line-height:1.6}
+.loc-hours{font-size:0.7rem;color:var(--gold);margin-top:0.5rem;letter-spacing:0.1em}
+
+#about{padding:8rem 3rem;border-top:0.5px solid rgba(201,168,76,0.1);display:grid;grid-template-columns:1fr 1fr;gap:8rem;align-items:center}
+.manifesto{font-family:var(--font-serif);font-size:clamp(1.8rem,3.5vw,3rem);font-weight:400;font-style:italic;line-height:1.3;color:var(--crema)}
+.manifesto em{color:var(--gold);font-style:normal}
+.about-text{font-size:0.9rem;line-height:2;color:rgba(232,213,176,0.5)}
+.divider{width:60px;height:1px;background:var(--gold);margin:2rem 0}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:2rem;margin-top:3rem}
+.stat-item{}
+.stat-num{font-family:var(--font-serif);font-size:3rem;font-weight:900;color:var(--gold);line-height:1}
+.stat-label{font-size:0.7rem;letter-spacing:0.15em;text-transform:uppercase;color:rgba(232,213,176,0.4);margin-top:0.4rem}
+
+footer{padding:5rem 3rem 3rem;border-top:0.5px solid rgba(201,168,76,0.1);display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:3rem}
+.foot-brand{font-family:var(--font-serif);font-size:2rem;font-weight:900;margin-bottom:1rem}
+.foot-brand span{color:var(--gold)}
+.foot-tagline{font-size:0.8rem;color:rgba(232,213,176,0.35);line-height:1.7;max-width:28ch}
+.foot-col h4{font-size:0.65rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--gold);margin-bottom:1.5rem}
+.foot-col ul{list-style:none}
+.foot-col li{margin-bottom:0.8rem}
+.foot-col a{font-size:0.82rem;color:rgba(232,213,176,0.4);text-decoration:none;transition:color 0.3s;cursor:none}
+.foot-col a:hover{color:var(--crema)}
+.foot-bottom{grid-column:1/-1;border-top:0.5px solid rgba(201,168,76,0.08);padding-top:2rem;display:flex;justify-content:space-between;align-items:center;font-size:0.72rem;color:rgba(232,213,176,0.25)}
+
+.cart-btn{position:fixed;bottom:2.5rem;right:2.5rem;z-index:500;width:60px;height:60px;background:var(--gold);display:flex;align-items:center;justify-content:center;cursor:none;transition:transform 0.3s}
+.cart-btn:hover{transform:scale(1.1)}
+.cart-badge{position:absolute;top:-6px;right:-6px;width:20px;height:20px;background:var(--terracotta);border-radius:50%;font-size:0.65rem;display:flex;align-items:center;justify-content:center;font-weight:500;color:white}
+
+.bean-canvas{position:fixed;top:0;left:0;z-index:0;pointer-events:none;opacity:0.6}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-20px) rotate(2deg)}}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:0.4;transform:scale(1)}50%{opacity:0.8;transform:scale(1.03)}}
+
+.reveal{opacity:0;transform:translateY(40px);transition:opacity 0.8s ease,transform 0.8s ease}
+.revealed{opacity:1;transform:translateY(0)}
+
+.roast-selector{display:flex;gap:1rem;margin-top:2rem;flex-wrap:wrap;justify-content:center}
+.roast-btn{padding:0.5rem 1.5rem;background:transparent;border:0.5px solid rgba(201,168,76,0.3);color:rgba(232,213,176,0.6);font-family:var(--font-sans);font-size:0.72rem;letter-spacing:0.15em;text-transform:uppercase;cursor:none;transition:all 0.3s}
+.roast-btn.active,.roast-btn:hover{background:var(--gold);color:var(--espresso);border-color:var(--gold)}
+
+.brew-tabs{display:flex;gap:0;border-bottom:0.5px solid rgba(201,168,76,0.15);margin-bottom:3rem}
+.brew-tab{padding:1rem 2rem;background:transparent;border:none;color:rgba(232,213,176,0.4);font-family:var(--font-sans);font-size:0.75rem;letter-spacing:0.2em;text-transform:uppercase;cursor:none;position:relative;transition:color 0.3s}
+.brew-tab.active{color:var(--gold)}
+.brew-tab.active::after{content:'';position:absolute;bottom:-0.5px;left:0;right:0;height:1px;background:var(--gold)}
+
+.newsletter{padding:6rem 3rem;border-top:0.5px solid rgba(201,168,76,0.1);text-align:center}
+.nl-title{font-family:var(--font-serif);font-size:clamp(2rem,4vw,3.5rem);font-weight:700;margin-bottom:1rem}
+.nl-sub{font-size:0.9rem;color:rgba(232,213,176,0.4);margin-bottom:2.5rem;letter-spacing:0.05em}
+.nl-form{display:flex;gap:0;max-width:440px;margin:0 auto}
+.nl-input{flex:1;padding:1rem 1.5rem;background:rgba(232,213,176,0.04);border:0.5px solid rgba(201,168,76,0.2);color:var(--crema);font-family:var(--font-sans);font-size:0.85rem;outline:none}
+.nl-input::placeholder{color:rgba(232,213,176,0.25)}
+.nl-submit{padding:1rem 2rem;background:var(--gold);border:none;color:var(--espresso);font-family:var(--font-sans);font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;font-weight:500;cursor:none;white-space:nowrap}
+
+.tag{display:inline-block;padding:3px 10px;background:rgba(196,103,58,0.15);border:0.5px solid rgba(196,103,58,0.3);font-size:0.65rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--terracotta);margin-bottom:1.2rem}
+.btn-gold{display:inline-block;padding:1rem 2.5rem;background:var(--gold);color:var(--espresso);font-size:0.75rem;letter-spacing:0.15em;text-transform:uppercase;font-weight:500;cursor:none;text-decoration:none;border:none;margin-top:2rem;transition:opacity 0.3s}
+.btn-ghost{display:inline-block;padding:0.9rem 2.5rem;background:transparent;border:0.5px solid rgba(201,168,76,0.4);color:var(--crema);font-size:0.75rem;letter-spacing:0.15em;text-transform:uppercase;cursor:none;text-decoration:none;transition:all 0.3s;margin-top:1rem;margin-left:1rem}
+.btn-ghost:hover{background:rgba(201,168,76,0.08);border-color:var(--gold)}
+
+.social-links{display:flex;gap:1.5rem;margin-top:2rem}
+.social-link{width:40px;height:40px;border:0.5px solid rgba(201,168,76,0.2);display:flex;align-items:center;justify-content:center;cursor:none;transition:border-color 0.3s;text-decoration:none;color:rgba(232,213,176,0.5);font-size:0.75rem}
+.social-link:hover{border-color:var(--gold);color:var(--gold)}
+
+.hero-bg-text{position:absolute;font-family:var(--font-serif);font-size:clamp(8rem,20vw,22rem);font-weight:900;color:rgba(201,168,76,0.03);top:50%;left:50%;transform:translate(-50%,-50%);white-space:nowrap;letter-spacing:0.05em;pointer-events:none;user-select:none;z-index:0}
+
+.floating-grain{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0.025;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");background-size:200px}
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing">
+  <div class="cursor-text" id="cursorText"></div>
+</div>
+<div class="floating-grain"></div>
+<canvas id="bg"></canvas>
+<canvas class="bean-canvas" id="beanCanvas"></canvas>
+
+<nav>
+  <div class="nav-logo">Black<span>-</span>Zone</div>
+  <ul class="nav-links">
+    <li><a href="#menu">Menu</a></li>
+    <li><a href="#process">Process</a></li>
+    <li><a href="#locations">Locations</a></li>
+    <li><a href="#about">Story</a></li>
+  </ul>
+  <button class="nav-cta">Order Now</button>
+</nav>
+
+<section id="hero">
+  <div class="hero-bg-text">BLACK</div>
+  <div class="hero-content">
+    <p class="hero-eyebrow">Specialty Coffee Experience</p>
+    <h1 class="hero-title">Black<br><em>Zone</em></h1>
+    <p class="hero-sub">Where Darkness Meets Perfection</p>
+    <div style="margin-top:2.5rem;opacity:0;animation:fadeUp 1s 1.1s forwards">
+      <a href="#menu" class="btn-gold">Explore Menu</a>
+      <a href="#story" class="btn-ghost">Our Story</a>
+    </div>
+  </div>
+  <div class="hero-scroll">Scroll</div>
+</section>
+
+<section id="story" style="position:relative">
+  <div>
+    <div style="position:relative">
+      <div class="story-num">01</div>
+      <div class="tag">Est. 2019</div>
+      <h2 class="story-heading reveal">Born from<br>Obsession,<br>Brewed in<br><em style="font-style:italic;color:var(--gold)">Darkness.</em></h2>
+      <p class="story-body reveal" style="transition-delay:0.15s">Black-Zone was forged in the belief that great coffee is not made — it is <em style="color:var(--crema)">summoned</em>. From hand-selected single origins to our signature dark-blend rituals, every cup is a descent into pure, unapologetic flavor.</p>
+      <p class="story-body reveal" style="transition-delay:0.25s;margin-top:1.2rem">We source directly from the farms. We roast in small batches. We serve with intention.</p>
+      <div class="divider reveal" style="transition-delay:0.35s"></div>
+      <div class="stat-row reveal" style="transition-delay:0.45s">
+        <div class="stat-item"><div class="stat-num">12</div><div class="stat-label">Origins</div></div>
+        <div class="stat-item"><div class="stat-num">6+</div><div class="stat-label">Years</div></div>
+        <div class="stat-item"><div class="stat-num">3</div><div class="stat-label">Locations</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="story-visual reveal">
+    <div class="cup-wrap">
+      <svg width="280" height="340" viewBox="0 0 280 340" fill="none" xmlns="http://www.w3.org/2000/svg" class="cup-3d" style="animation:float 6s ease-in-out infinite">
+        <defs>
+          <linearGradient id="cupGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#c9a84c" stop-opacity="0.3"/>
+            <stop offset="50%" stop-color="#e8d5b0" stop-opacity="0.15"/>
+            <stop offset="100%" stop-color="#c9a84c" stop-opacity="0.05"/>
+          </linearGradient>
+          <linearGradient id="coffeeGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#3d1a00"/>
+            <stop offset="100%" stop-color="#0d0905"/>
+          </linearGradient>
+          <linearGradient id="steamGrad" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stop-color="#e8d5b0" stop-opacity="0.6"/>
+            <stop offset="100%" stop-color="#e8d5b0" stop-opacity="0"/>
+          </linearGradient>
+          <filter id="glow">
+            <feGaussianBlur stdDeviation="3" result="blur"/>
+            <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+          </filter>
+        </defs>
+        <path d="M192 290 L88 290 L60 100 L220 100 Z" fill="url(#coffeeGrad)" stroke="rgba(201,168,76,0.35)" stroke-width="1.5"/>
+        <path d="M192 290 L88 290 L60 100 L220 100 Z" fill="url(#cupGrad)"/>
+        <rect x="55" y="88" width="170" height="16" rx="8" fill="rgba(201,168,76,0.2)" stroke="rgba(201,168,76,0.4)" stroke-width="1"/>
+        <ellipse cx="140" cy="96" rx="85" ry="8" fill="rgba(232,213,176,0.08)" stroke="rgba(201,168,76,0.3)" stroke-width="1"/>
+        <ellipse cx="140" cy="107" rx="75" ry="6" fill="#3d2a00" opacity="0.9"/>
+        <path d="M115 107 Q130 103 145 107 Q160 111 175 107" stroke="rgba(201,168,76,0.3)" stroke-width="1.5" fill="none"/>
+        <line x1="66" y1="130" x2="220" y2="130" stroke="rgba(201,168,76,0.08)" stroke-width="0.5"/>
+        <line x1="70" y1="170" x2="215" y2="170" stroke="rgba(201,168,76,0.06)" stroke-width="0.5"/>
+        <line x1="75" y1="210" x2="210" y2="210" stroke="rgba(201,168,76,0.05)" stroke-width="0.5"/>
+        <path d="M220 100 Q240 100 240 130 Q240 160 220 160" stroke="rgba(201,168,76,0.3)" stroke-width="2" fill="rgba(201,168,76,0.05)"/>
+        <g filter="url(#glow)" opacity="0.7" class="steam-anim">
+          <path d="M120 88 Q115 70 122 52 Q129 34 122 16" stroke="url(#steamGrad)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M140 82 Q135 64 142 46 Q149 28 142 10" stroke="url(#steamGrad)" stroke-width="2" fill="none" stroke-linecap="round" style="animation-delay:0.5s"/>
+          <path d="M160 86 Q155 68 162 50 Q169 32 162 14" stroke="url(#steamGrad)" stroke-width="2.5" fill="none" stroke-linecap="round" style="animation-delay:1s"/>
+        </g>
+        <circle cx="140" cy="300" r="60" fill="rgba(201,168,76,0.04)" style="animation:pulse 3s ease-in-out infinite"/>
+        <circle cx="140" cy="300" r="40" fill="rgba(201,168,76,0.06)" style="animation:pulse 3s ease-in-out infinite;animation-delay:0.5s"/>
+      </svg>
+      <div style="position:absolute;bottom:-40px;width:100%;text-align:center">
+        <span style="font-size:0.65rem;letter-spacing:0.25em;text-transform:uppercase;color:rgba(201,168,76,0.4)">Single Origin · Small Batch</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="menu">
+  <div class="section-header reveal">
+    <div>
+      <div class="tag">The Menu</div>
+      <h2 class="section-title">Craft <em>Roasts</em></h2>
+    </div>
+    <div>
+      <a href="#" class="view-all">View Full Menu →</a>
+      <div class="roast-selector">
+        <button class="roast-btn active" onclick="filterMenu('all')">All</button>
+        <button class="roast-btn" onclick="filterMenu('espresso')">Espresso</button>
+        <button class="roast-btn" onclick="filterMenu('pour')">Pour Over</button>
+        <button class="roast-btn" onclick="filterMenu('cold')">Cold Brew</button>
+      </div>
+    </div>
+  </div>
+  <div class="menu-grid" id="menuGrid">
+    <div class="menu-card reveal" data-cat="espresso">
+      <div class="card-num">01</div>
+      <div class="card-img">
+        <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="40" cy="65" rx="25" ry="5" fill="rgba(201,168,76,0.1)"/>
+          <path d="M25 55 L20 25 L60 25 L55 55 Z" fill="#1a0d00" stroke="rgba(201,168,76,0.4)" stroke-width="1.5"/>
+          <rect x="16" y="20" width="48" height="8" rx="4" fill="rgba(201,168,76,0.2)" stroke="rgba(201,168,76,0.4)" stroke-width="1"/>
+          <ellipse cx="40" cy="24" rx="24" ry="4" fill="#2a1500" opacity="0.8"/>
+          <path d="M56 35 Q64 35 64 43 Q64 51 56 51" stroke="rgba(201,168,76,0.4)" stroke-width="1.5" fill="rgba(201,168,76,0.05)"/>
+        </svg>
+      </div>
+      <div class="flavor-dots">
+        <div class="dot" style="background:#c4673a" title="Bold"></div>
+        <div class="dot" style="background:#c9a84c" title="Caramel"></div>
+        <div class="dot" style="background:#8B5E3C" title="Chocolate"></div>
+        <div class="dot" style="background:rgba(201,168,76,0.2)" title="Fruity"></div>
+        <div class="dot" style="background:rgba(201,168,76,0.2)" title="Floral"></div>
+      </div>
+      <h3 class="card-name">Black Zone<br>Signature</h3>
+      <p class="card-desc">Ethiopia + Colombia blend. Dark roast. Notes of dark chocolate, tobacco, and a hint of fig.</p>
+      <div class="card-price">EGP 85</div>
+      <div class="card-bar"></div>
+    </div>
+    <div class="menu-card reveal" data-cat="espresso" style="transition-delay:0.1s">
+      <div class="card-num">02</div>
+      <div class="card-img">
+        <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="25" width="40" height="35" rx="3" fill="#1a0d00" stroke="rgba(201,168,76,0.35)" stroke-width="1.5"/>
+          <rect x="25" y="22" width="30" height="6" rx="3" fill="rgba(201,168,76,0.2)" stroke="rgba(201,168,76,0.3)" stroke-width="1"/>
+          <line x1="22" y1="35" x2="58" y2="35" stroke="rgba(201,168,76,0.15)" stroke-width="0.5"/>
+          <ellipse cx="40" cy="58" rx="8" ry="3" fill="rgba(201,168,76,0.3)"/>
+          <line x1="40" y1="60" x2="40" y2="70" stroke="rgba(201,168,76,0.25)" stroke-width="3" stroke-linecap="round"/>
+          <ellipse cx="40" cy="71" rx="12" ry="3" fill="rgba(201,168,76,0.1)" stroke="rgba(201,168,76,0.25)" stroke-width="1"/>
+        </svg>
+      </div>
+      <div class="flavor-dots">
+        <div class="dot" style="background:#c4673a"></div>
+        <div class="dot" style="background:#c4673a"></div>
+        <div class="dot" style="background:#c9a84c"></div>
+        <div class="dot" style="background:rgba(201,168,76,0.2)"></div>
+        <div class="dot" style="background:rgba(201,168,76,0.2)"></div>
+      </div>
+      <h3 class="card-name">Ristretto<br>Noire</h3>
+      <p class="card-desc">Concentrated 15ml shot. Intensely sweet with low bitterness. Yemen Mocha origin.</p>
+      <div class="card-price">EGP 75</div>
+      <div class="card-bar"></div>
+    </div>
+    <div class="menu-card reveal" data-cat="pour" style="transition-delay:0.2s">
+      <div class="card-num">03</div>
+      <div class="card-img">
+        <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M30 20 L28 65 L52 65 L50 20 Z" fill="#1a0d00" stroke="rgba(201,168,76,0.35)" stroke-width="1.5"/>
+          <line x1="28" y1="30" x2="52" y2="30" stroke="rgba(201,168,76,0.15)" stroke-width="0.5"/>
+          <path d="M35 20 Q40 14 45 20" stroke="rgba(201,168,76,0.4)" stroke-width="2" fill="none"/>
+          <line x1="40" y1="10" x2="40" y2="15" stroke="rgba(201,168,76,0.5)" stroke-width="1.5" stroke-linecap="round"/>
+          <ellipse cx="40" cy="67" rx="16" ry="4" fill="rgba(201,168,76,0.08)" stroke="rgba(201,168,76,0.2)" stroke-width="1"/>
+        </svg>
+      </div>
+      <div class="flavor-dots">
+        <div class="dot" style="background:rgba(201,168,76,0.3)"></div>
+        <div class="dot" style="background:#c4673a"></div>
+        <div class="dot" style="background:#c9a84c"></div>
+        <div class="dot" style="background:#c9a84c"></div>
+        <div class="dot" style="background:rgba(201,168,76,0.2)"></div>
+      </div>
+      <h3 class="card-name">V60 Bright<br>Ethiopia</h3>
+      <p class="card-desc">Yirgacheffe light roast. Strawberry, jasmine, bergamot. Clarity in every sip.</p>
+      <div class="card-price">EGP 95</div>
+      <div class="card-bar"></div>
+    </div>
+    <div class="menu-card reveal" data-cat="cold" style="transition-delay:0.3s">
+      <div class="card-num">04</div>
+      <div class="card-img">
+        <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="22" y="20" width="36" height="48" rx="4" fill="#0d1a1f" stroke="rgba(201,168,76,0.3)" stroke-width="1.5"/>
+          <rect x="22" y="20" width="36" height="20" rx="4" fill="#1a3040" opacity="0.6"/>
+          <line x1="24" y1="36" x2="56" y2="36" stroke="rgba(201,168,76,0.15)" stroke-width="0.5"/>
+          <line x1="24" y1="44" x2="56" y2="44" stroke="rgba(201,168,76,0.08)" stroke-width="0.5"/>
+          <line x1="24" y1="52" x2="56" y2="52" stroke="rgba(201,168,76,0.06)" stroke-width="0.5"/>
+          <rect x="28" y="16" width="24" height="6" rx="3" fill="rgba(201,168,76,0.2)" stroke="rgba(201,168,76,0.3)" stroke-width="1"/>
+          <circle cx="31" cy="32" r="3" fill="rgba(201,168,76,0.3)"/>
+          <circle cx="40" cy="28" r="2.5" fill="rgba(201,168,76,0.2)"/>
+          <circle cx="50" cy="33" r="3" fill="rgba(201,168,76,0.25)"/>
+        </svg>
+      </div>
+      <div class="flavor-dots">
+        <div class="dot" style="background:rgba(201,168,76,0.2)"></div>
+        <div class="dot" style="background:rgba(201,168,76,0.2)"></div>
+        <div class="dot" style="background:#8B5E3C"></div>
+        <div class="dot" style="background:#c4673a"></div>
+        <div class="dot" style="background:#c9a84c"></div>
+      </div>
+      <h3 class="card-name">Midnight<br>Cold Brew</h3>
+      <p class="card-desc">24-hour slow-steep. Silky smooth with natural sweetness. Nicaragua single origin.</p>
+      <div class="card-price">EGP 90</div>
+      <div class="card-bar"></div>
+    </div>
+  </div>
+</section>
+
+<section id="process">
+  <div class="tag reveal">The Craft</div>
+  <h2 class="process-title reveal">From Seed to <em style="font-style:italic;color:var(--gold)">Soul</em></h2>
+  <p class="process-sub reveal">Five obsessive stages between the farm and your cup</p>
+  <div class="steps">
+    <div class="step reveal">
+      <div class="step-icon">
+        <div class="step-icon-inner">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18 6 C12 6 8 10 8 15 C8 22 14 28 18 30 C22 28 28 22 28 15 C28 10 24 6 18 6Z" stroke="rgba(201,168,76,0.7)" stroke-width="1.5" fill="none"/>
+            <ellipse cx="18" cy="18" rx="4" ry="6" stroke="rgba(201,168,76,0.5)" stroke-width="1" fill="rgba(201,168,76,0.1)"/>
+            <line x1="18" y1="12" x2="18" y2="6" stroke="rgba(201,168,76,0.4)" stroke-width="1"/>
+          </svg>
+        </div>
+      </div>
+      <div class="step-label">Origin</div>
+      <p class="step-desc">Hand-picked cherries from altitude farms in Ethiopia, Yemen & Colombia</p>
+    </div>
+    <div class="step reveal" style="transition-delay:0.1s">
+      <div class="step-icon">
+        <div class="step-icon-inner">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="18" cy="18" r="10" stroke="rgba(201,168,76,0.6)" stroke-width="1.5" fill="none"/>
+            <circle cx="18" cy="18" r="5" stroke="rgba(201,168,76,0.4)" stroke-width="1" fill="rgba(196,103,58,0.15)"/>
+            <path d="M18 5 L18 8 M18 28 L18 31 M5 18 L8 18 M28 18 L31 18" stroke="rgba(201,168,76,0.4)" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+      <div class="step-label">Sorting</div>
+      <p class="step-desc">Every bean weighed, sorted, and defect-checked by trained artisans</p>
+    </div>
+    <div class="step reveal" style="transition-delay:0.2s">
+      <div class="step-icon">
+        <div class="step-icon-inner">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="14" width="20" height="14" rx="3" stroke="rgba(201,168,76,0.6)" stroke-width="1.5" fill="none"/>
+            <path d="M12 14 L12 10 Q12 7 18 7 Q24 7 24 10 L24 14" stroke="rgba(201,168,76,0.5)" stroke-width="1.5" fill="none"/>
+            <ellipse cx="18" cy="21" rx="5" ry="4" fill="rgba(196,103,58,0.2)" stroke="rgba(196,103,58,0.5)" stroke-width="1"/>
+            <path d="M14 32 L8 36 M22 32 L28 36" stroke="rgba(201,168,76,0.3)" stroke-width="1" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+      <div class="step-label">Roasting</div>
+      <p class="step-desc">Small-batch drum roasting profiled to each bean's unique density</p>
+    </div>
+    <div class="step reveal" style="transition-delay:0.3s">
+      <div class="step-icon">
+        <div class="step-icon-inner">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M10 28 L10 16 Q10 10 18 10 Q26 10 26 16 L26 28" stroke="rgba(201,168,76,0.6)" stroke-width="1.5" fill="none"/>
+            <line x1="10" y1="28" x2="26" y2="28" stroke="rgba(201,168,76,0.4)" stroke-width="1.5"/>
+            <path d="M14 28 L12 36" stroke="rgba(201,168,76,0.3)" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M22 28 L24 36" stroke="rgba(201,168,76,0.3)" stroke-width="1.5" stroke-linecap="round"/>
+            <ellipse cx="18" cy="24" rx="5" ry="3" fill="rgba(61,26,0,0.6)" stroke="rgba(201,168,76,0.3)" stroke-width="1"/>
+          </svg>
+        </div>
+      </div>
+      <div class="step-label">Brewing</div>
+      <p class="step-desc">Precision extraction at 93°C, calibrated to 1/10-gram accuracy</p>
+    </div>
+    <div class="step reveal" style="transition-delay:0.4s">
+      <div class="step-icon">
+        <div class="step-icon-inner">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 28 L12 10 L24 10 L28 28 Z" fill="rgba(61,26,0,0.7)" stroke="rgba(201,168,76,0.5)" stroke-width="1.5"/>
+            <line x1="9" y1="20" x2="27" y2="20" stroke="rgba(201,168,76,0.15)" stroke-width="0.5"/>
+            <ellipse cx="18" cy="11" rx="7" ry="2" fill="rgba(201,168,76,0.15)" stroke="rgba(201,168,76,0.35)" stroke-width="1"/>
+            <path d="M24 18 Q30 18 30 23 Q30 28 24 28" stroke="rgba(201,168,76,0.35)" stroke-width="1.5" fill="none"/>
+          </svg>
+        </div>
+      </div>
+      <div class="step-label">Serving</div>
+      <p class="step-desc">Poured with care in your cup within seconds of extraction</p>
+    </div>
+  </div>
+</section>
+
+<section id="brew-section" style="padding:8rem 3rem;border-top:0.5px solid rgba(201,168,76,0.1)">
+  <div class="tag reveal">Brew Guide</div>
+  <h2 class="section-title reveal" style="margin-bottom:3rem">Master the <em>Art</em></h2>
+  <div class="brew-tabs">
+    <button class="brew-tab active" onclick="showBrew('v60')">V60 Pour Over</button>
+    <button class="brew-tab" onclick="showBrew('french')">French Press</button>
+    <button class="brew-tab" onclick="showBrew('espresso')">Espresso</button>
+    <button class="brew-tab" onclick="showBrew('cold')">Cold Brew</button>
+  </div>
+  <div id="brewContent" style="display:grid;grid-template-columns:1fr 1.2fr;gap:5rem;align-items:center">
+    <div>
+      <h3 style="font-family:var(--font-serif);font-size:2.2rem;font-weight:700;margin-bottom:1.5rem" id="brewTitle">V60 Pour Over</h3>
+      <div style="display:flex;flex-direction:column;gap:1.2rem" id="brewSteps">
+        <div style="display:flex;gap:1.5rem;align-items:flex-start;padding:1rem 1.2rem;background:rgba(201,168,76,0.04);border-left:2px solid var(--gold)">
+          <span style="font-family:var(--font-serif);font-size:1.8rem;font-weight:900;color:var(--gold);line-height:1;min-width:2rem">1</span>
+          <div><p style="font-size:0.82rem;font-weight:500;color:var(--crema);margin-bottom:0.3rem">Heat &amp; Rinse</p><p style="font-size:0.78rem;color:rgba(232,213,176,0.45);line-height:1.7">Heat water to 93°C. Rinse V60 filter to remove paper taste and warm vessel.</p></div>
+        </div>
+        <div style="display:flex;gap:1.5rem;align-items:flex-start;padding:1rem 1.2rem;background:rgba(232,213,176,0.02)">
+          <span style="font-family:var(--font-serif);font-size:1.8rem;font-weight:900;color:rgba(201,168,76,0.4);line-height:1;min-width:2rem">2</span>
+          <div><p style="font-size:0.82rem;font-weight:500;color:var(--crema);margin-bottom:0.3rem">Bloom Pour</p><p style="font-size:0.78rem;color:rgba(232,213,176,0.45);line-height:1.7">Add 15g coffee (medium-fine grind). Pour 2x water (30g). Wait 30 seconds.</p></div>
+        </div>
+        <div style="display:flex;gap:1.5rem;align-items:flex-start;padding:1rem 1.2rem;background:rgba(232,213,176,0.02)">
+          <span style="font-family:var(--font-serif);font-size:1.8rem;font-weight:900;color:rgba(201,168,76,0.4);line-height:1;min-width:2rem">3</span>
+          <div><p style="font-size:0.82rem;font-weight:500;color:var(--crema);margin-bottom:0.3rem">Continuous Pour</p><p style="font-size:0.78rem;color:rgba(232,213,176,0.45);line-height:1.7">Pour remaining 220g in slow spirals. Total brew time: 3:00–3:30.</p></div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:center">
+      <svg id="brewSVG" width="260" height="300" viewBox="0 0 260 300" fill="none" xmlns="http://www.w3.org/2000/svg" style="animation:float 5s ease-in-out infinite">
+        <path d="M80 80 L70 240 L190 240 L180 80 Z" fill="rgba(61,26,0,0.5)" stroke="rgba(201,168,76,0.3)" stroke-width="1.5"/>
+        <path d="M75 70 L185 70 Q185 90 130 90 Q75 90 75 70 Z" fill="rgba(201,168,76,0.15)" stroke="rgba(201,168,76,0.4)" stroke-width="1"/>
+        <path d="M100 68 L90 30 Q87 10 130 10 Q173 10 170 30 L160 68" fill="rgba(30,20,10,0.7)" stroke="rgba(201,168,76,0.3)" stroke-width="1.5"/>
+        <path d="M110 68 L100 38 Q97 20 130 20 Q163 20 160 38 L150 68" fill="rgba(50,35,15,0.5)"/>
+        <path d="M120 10 Q130 5 140 10" stroke="rgba(201,168,76,0.4)" stroke-width="2" fill="none"/>
+        <line x1="130" y1="5" x2="130" y2="1" stroke="rgba(201,168,76,0.5)" stroke-width="2" stroke-linecap="round"/>
+        <path d="M100 120 Q115 115 130 120 Q145 125 160 120" stroke="rgba(61,26,0,0.8)" stroke-width="3" fill="none"/>
+        <ellipse cx="130" cy="250" rx="40" ry="6" fill="rgba(201,168,76,0.06)" stroke="rgba(201,168,76,0.15)" stroke-width="1"/>
+        <path d="M125 5 Q120 -5 110 -10" stroke="rgba(232,213,176,0.2)" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path d="M130 3 Q130 -7 130 -14" stroke="rgba(232,213,176,0.2)" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path d="M135 5 Q140 -5 150 -10" stroke="rgba(232,213,176,0.2)" stroke-width="2" fill="none" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section id="locations">
+  <div class="tag reveal">Find Us</div>
+  <h2 class="section-title reveal">Our <em>Zones</em></h2>
+  <div class="locations-grid">
+    <div class="globe-wrap reveal">
+      <canvas id="globe" width="420" height="420"></canvas>
+    </div>
+    <div class="location-cards reveal" style="transition-delay:0.2s">
+      <div class="loc-card active" onclick="activateCard(this,0)">
+        <div class="loc-city">Cairo — Maadi</div>
+        <div class="loc-addr">15 Road 233, Degla, Maadi<br>Cairo, Egypt 11431</div>
+        <div class="loc-hours">Mon–Sun: 07:00 – 24:00</div>
+      </div>
+      <div class="loc-card" onclick="activateCard(this,1)">
+        <div class="loc-city">Alexandria — Sporting</div>
+        <div class="loc-addr">88 El-Horreya Road, Sporting<br>Alexandria, Egypt</div>
+        <div class="loc-hours">Mon–Sun: 08:00 – 23:00</div>
+      </div>
+      <div class="loc-card" onclick="activateCard(this,2)">
+        <div class="loc-city">Damanhur — Downtown</div>
+        <div class="loc-addr">12 El-Gomhoreya Street<br>Damanhur, Beheira</div>
+        <div class="loc-hours">Tue–Sun: 09:00 – 22:00</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="about">
+  <div>
+    <blockquote class="manifesto reveal">"Coffee is the <em>only</em> language the world speaks before it wakes up."</blockquote>
+    <div class="divider reveal"></div>
+    <div class="social-links reveal">
+      <a href="#" class="social-link">Ig</a>
+      <a href="#" class="social-link">Tw</a>
+      <a href="#" class="social-link">Fb</a>
+      <a href="#" class="social-link">Tt</a>
+    </div>
+  </div>
+  <div>
+    <div class="tag reveal">About Black-Zone</div>
+    <p class="about-text reveal">Black-Zone is not a café — it is a <em style="color:var(--crema)">philosophy</em>. Founded in 2019 with a single machine and a obsessive commitment to sourcing, we have grown into a brand that believes every sip should challenge the mundane.</p>
+    <p class="about-text reveal" style="margin-top:1.2rem;transition-delay:0.1s">We are headquartered in Egypt, sourcing from 12 countries across Africa and Latin America. Our roastery operates daily, and we offer direct-to-door specialty bags for those who want the Black-Zone experience at home.</p>
+    <a href="#" class="btn-gold reveal" style="transition-delay:0.2s;display:inline-block">Read the Full Story</a>
+  </div>
+</section>
+
+<section class="newsletter">
+  <div class="tag reveal">Stay in the Zone</div>
+  <h2 class="nl-title reveal">Join the <em style="font-style:italic;color:var(--gold)">Inner Circle</em></h2>
+  <p class="nl-sub reveal">New origins, secret drops, and brew experiments — first in your inbox.</p>
+  <div class="nl-form reveal">
+    <input type="email" class="nl-input" placeholder="Your email address" id="emailInput">
+    <button class="nl-submit" onclick="subscribe()">Subscribe</button>
+  </div>
+  <p id="subMsg" style="margin-top:1rem;font-size:0.8rem;color:var(--gold);min-height:1.2rem"></p>
+</section>
+
+<footer>
+  <div>
+    <div class="foot-brand">Black<span>-</span>Zone</div>
+    <p class="foot-tagline">Specialty coffee forged in darkness. Served with intention. Three locations across Egypt.</p>
+  </div>
+  <div class="foot-col">
+    <h4>Menu</h4>
+    <ul>
+      <li><a href="#">Espresso Bar</a></li>
+      <li><a href="#">Pour Over</a></li>
+      <li><a href="#">Cold Brew</a></li>
+      <li><a href="#">Seasonal</a></li>
+    </ul>
+  </div>
+  <div class="foot-col">
+    <h4>Company</h4>
+    <ul>
+      <li><a href="#">Our Story</a></li>
+      <li><a href="#">Sourcing</a></li>
+      <li><a href="#">Roastery</a></li>
+      <li><a href="#">Careers</a></li>
+    </ul>
+  </div>
+  <div class="foot-col">
+    <h4>Connect</h4>
+    <ul>
+      <li><a href="#">Instagram</a></li>
+      <li><a href="#">Facebook</a></li>
+      <li><a href="#">TikTok</a></li>
+      <li><a href="#">Contact</a></li>
+    </ul>
+  </div>
+  <div class="foot-bottom">
+    <span>© 2025 Black-Zone Coffee. All rights reserved.</span>
+    <span>Designed with obsession in Egypt.</span>
+  </div>
+</footer>
+
+<div class="cart-btn" id="cartBtn" onclick="toggleCart()">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M6 2 L3 6 L3 20 Q3 21 4 21 L20 21 Q21 21 21 20 L21 6 L18 2 Z" stroke="#1a1209" stroke-width="1.5" fill="none"/>
+    <path d="M3 6 L21 6" stroke="#1a1209" stroke-width="1.5"/>
+    <path d="M16 10 Q16 14 12 14 Q8 14 8 10" stroke="#1a1209" stroke-width="1.5" fill="none"/>
+  </svg>
+  <div class="cart-badge" id="cartBadge">0</div>
+</div>
+
+<div id="cartOverlay" style="position:fixed;inset:0;z-index:800;display:none;align-items:center;justify-content:center;background:rgba(13,9,5,0.85);backdrop-filter:blur(20px)">
+  <div style="background:rgba(26,18,9,0.95);border:0.5px solid rgba(201,168,76,0.2);padding:3rem;max-width:480px;width:90%;position:relative">
+    <button onclick="toggleCart()" style="position:absolute;top:1.5rem;right:1.5rem;background:none;border:none;color:var(--crema);font-size:1.5rem;cursor:none;opacity:0.5">×</button>
+    <h3 style="font-family:var(--font-serif);font-size:1.8rem;font-weight:700;margin-bottom:2rem">Your Zone <em style="color:var(--gold)">Cart</em></h3>
+    <div id="cartItems" style="min-height:120px;font-size:0.85rem;color:rgba(232,213,176,0.5)">
+      <p style="text-align:center;padding:2rem 0">Your cart is empty.<br><span style="color:var(--gold);font-size:0.78rem;letter-spacing:0.1em;text-transform:uppercase">Add something dark.</span></p>
+    </div>
+    <div style="border-top:0.5px solid rgba(201,168,76,0.1);margin-top:2rem;padding-top:1.5rem;display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:0.75rem;letter-spacing:0.15em;text-transform:uppercase;color:rgba(232,213,176,0.4)">Total</span>
+      <span style="font-family:var(--font-serif);font-size:1.5rem;font-weight:700;color:var(--gold)" id="cartTotal">EGP 0</span>
+    </div>
+    <button style="width:100%;margin-top:1.5rem;padding:1.1rem;background:var(--gold);border:none;font-family:var(--font-sans);font-size:0.78rem;letter-spacing:0.15em;text-transform:uppercase;font-weight:500;color:var(--espresso);cursor:none">Checkout</button>
+  </div>
+</div>
+
+<script>
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursorRing');
+const cText = document.getElementById('cursorText');
+let mouse = { x: 0, y: 0 };
+let ringPos = { x: 0, y: 0 };
+let cursorPos = { x: 0, y: 0 };
+let isMagnetic = false;
+
+document.addEventListener('mousemove', e => {
+  mouse.x = e.clientX;
+  mouse.y = e.clientY;
+});
+
+function updateCursor() {
+  // Smooth Interpolation
+  cursorPos.x += (mouse.x - cursorPos.x) * 0.2;
+  cursorPos.y += (mouse.y - cursorPos.y) * 0.2;
+  
+  if (!isMagnetic) {
+    ringPos.x += (mouse.x - ringPos.x) * 0.1;
+    ringPos.y += (mouse.y - ringPos.y) * 0.1;
+  }
+
+  cursor.style.transform = `translate3d(${cursorPos.x - 4}px, ${cursorPos.y - 4}px, 0)`;
+  ring.style.transform = `translate3d(${ringPos.x - ring.offsetWidth/2}px, ${ringPos.y - ring.offsetHeight/2}px, 0)`;
+
+  requestAnimationFrame(updateCursor);
+}
+updateCursor();
+
+// Interaction Logic
+const setCursorState = (type, text = '') => {
+  ring.className = 'cursor-ring';
+  cText.textContent = text;
+  if (type) ring.classList.add(type);
+};
+
+document.querySelectorAll('a, button, .roast-btn, .brew-tab').forEach(el => {
+  el.addEventListener('mouseenter', () => setCursorState('link-hover'));
+  el.addEventListener('mouseleave', () => setCursorState(''));
+});
+
+document.querySelectorAll('.menu-card, .loc-card').forEach(el => {
+  el.addEventListener('mouseenter', () => setCursorState('active', 'VIEW'));
+  el.addEventListener('mouseleave', () => setCursorState(''));
+});
+
+document.querySelectorAll('.card-price').forEach(el => {
+  el.addEventListener('mouseenter', () => setCursorState('active', 'ADD'));
+  el.addEventListener('mouseleave', () => setCursorState(''));
+});
+
+// Magnetic Effect for specific buttons
+document.querySelectorAll('.nav-cta, .btn-gold, .cart-btn').forEach(el => {
+  el.addEventListener('mousemove', e => {
+    const rect = el.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    
+    isMagnetic = true;
+    ringPos.x += (centerX - ringPos.x) * 0.2;
+    ringPos.y += (centerY - ringPos.y) * 0.2;
+    ring.classList.add('magnetic');
+  });
+  
+  el.addEventListener('mouseleave', () => {
+    isMagnetic = false;
+    ring.classList.remove('magnetic');
+  });
+});
+
+const bgCanvas=document.getElementById('bg');
+const bgCtx=bgCanvas.getContext('2d');
+bgCanvas.width=window.innerWidth;bgCanvas.height=window.innerHeight;
+const particles=[];
+for(let i=0;i<60;i++){
+  particles.push({x:Math.random()*bgCanvas.width,y:Math.random()*bgCanvas.height,r:Math.random()*1.5+0.3,vx:(Math.random()-0.5)*0.2,vy:(Math.random()-0.5)*0.2,o:Math.random()*0.15+0.03})
+}
+function drawBg(){
+  bgCtx.clearRect(0,0,bgCanvas.width,bgCanvas.height);
+  particles.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;
+    if(p.x<0)p.x=bgCanvas.width;if(p.x>bgCanvas.width)p.x=0;
+    if(p.y<0)p.y=bgCanvas.height;if(p.y>bgCanvas.height)p.y=0;
+    bgCtx.beginPath();bgCtx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    bgCtx.fillStyle=`rgba(201,168,76,${p.o})`;bgCtx.fill()
+  });
+  requestAnimationFrame(drawBg)
+}drawBg();
+
+const bCanvas=document.getElementById('beanCanvas');
+const bCtx=bCanvas.getContext('2d');
+bCanvas.width=window.innerWidth;bCanvas.height=window.innerHeight;
+const beans=[];
+function createBean(){
+  return{x:Math.random()*bCanvas.width,y:-30,vy:Math.random()*1.5+0.8,vx:(Math.random()-0.5)*1.2,rot:Math.random()*Math.PI*2,rotV:(Math.random()-0.5)*0.08,size:Math.random()*6+5,opacity:Math.random()*0.15+0.05,bounce:false,bounceY:bCanvas.height*0.85+Math.random()*bCanvas.height*0.1}
+}
+for(let i=0;i<20;i++){const b=createBean();b.y=Math.random()*bCanvas.height;beans.push(b)}
+function drawBeans(){
+  bCtx.clearRect(0,0,bCanvas.width,bCanvas.height);
+  if(beans.length<35&&Math.random()<0.04)beans.push(createBean());
+  for(let i=beans.length-1;i>=0;i--){
+    const b=beans[i];
+    if(!b.bounce){b.vy+=0.02;b.y+=b.vy;b.x+=b.vx;b.rot+=b.rotV;
+    if(b.y>b.bounceY){b.bounce=true;b.vy=-b.vy*0.3;b.vx*=0.7}}
+    else{b.vy+=0.015;b.y+=b.vy;b.vx*=0.95;b.rot+=b.rotV*0.3;if(b.y>bCanvas.height+30)beans.splice(i,1)}
+    bCtx.save();bCtx.translate(b.x,b.y);bCtx.rotate(b.rot);bCtx.globalAlpha=b.opacity;
+    bCtx.beginPath();
+    bCtx.ellipse(0,0,b.size,b.size*1.6,0,0,Math.PI*2);
+    bCtx.fillStyle='#c4673a';bCtx.fill();
+    bCtx.beginPath();bCtx.moveTo(0,-b.size*1.4);bCtx.lineTo(0,b.size*1.4);
+    bCtx.strokeStyle='rgba(13,9,5,0.5)';bCtx.lineWidth=0.8;bCtx.stroke();
+    bCtx.restore()
+  }
+  requestAnimationFrame(drawBeans)
+}drawBeans();
+
+const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('revealed')})},{threshold:0.12});
+document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+
+function filterMenu(cat){
+  document.querySelectorAll('.roast-btn').forEach(b=>b.classList.remove('active'));
+  event.target.classList.add('active');
+  document.querySelectorAll('.menu-card').forEach(c=>{
+    if(cat==='all'||c.dataset.cat===cat){c.style.opacity='1';c.style.transform='scale(1)'}
+    else{c.style.opacity='0.15';c.style.transform='scale(0.97)'}
+  })
+}
+
+const brewData={
+  v60:{title:'V60 Pour Over',steps:[['Heat & Rinse','Heat water to 93°C. Rinse V60 filter to remove paper taste and warm vessel.'],['Bloom Pour','Add 15g coffee (medium-fine grind). Pour 2x water (30g). Wait 30 seconds.'],['Continuous Pour','Pour remaining 220g in slow spirals. Total brew time: 3:00–3:30.']]},
+  french:{title:'French Press',steps:[['Coarse Grind','Grind 30g coffee coarse, like breadcrumbs. Preheat press with hot water.'],['Steep','Add coffee, pour 500ml at 95°C, stir gently, place lid. Steep exactly 4 minutes.'],['Press & Pour','Press plunger slow and steady. Pour immediately — never leave it steeping.']]},
+  espresso:{title:'Espresso',steps:[['Dose & Tamp','18g fine-ground coffee in portafilter. Tamp with 30lbs even pressure.'],['Extraction','Pull shot at 9 bar, 93°C. Target: 36g out in 25–30 seconds.'],['Quality Check','Look for tiger-striping in the crema. Golden brown = perfect extraction.']]},
+  cold:{title:'Cold Brew',steps:[['Ratio Setup','Combine 100g coarse-ground coffee with 800ml cold filtered water.'],['Steep Overnight','Cover and refrigerate for 18–24 hours. Longer = bolder.'],['Filter & Serve','Strain through cheesecloth or fine filter. Dilute 1:1 with cold water or serve straight.']]}
+};
+function showBrew(type){
+  document.querySelectorAll('.brew-tab').forEach(t=>t.classList.remove('active'));
+  event.target.classList.add('active');
+  const d=brewData[type];
+  document.getElementById('brewTitle').textContent=d.title;
+  const container=document.getElementById('brewSteps');
+  container.innerHTML=d.steps.map((s,i)=>`
+    <div style="display:flex;gap:1.5rem;align-items:flex-start;padding:1rem 1.2rem;background:${i===0?'rgba(201,168,76,0.04)':'rgba(232,213,176,0.02)'};border-left:${i===0?'2px solid var(--gold)':'2px solid transparent'}">
+      <span style="font-family:var(--font-serif);font-size:1.8rem;font-weight:900;color:${i===0?'var(--gold)':'rgba(201,168,76,0.3)'};line-height:1;min-width:2rem">${i+1}</span>
+      <div><p style="font-size:0.82rem;font-weight:500;color:var(--crema);margin-bottom:0.3rem">${s[0]}</p><p style="font-size:0.78rem;color:rgba(232,213,176,0.45);line-height:1.7">${s[1]}</p></div>
+    </div>`).join('')
+}
+
+const globeCanvas=document.getElementById('globe');
+const gCtx=globeCanvas.getContext('2d');
+let angle=0;
+const locs=[{lat:30,lng:31,name:'Cairo'},{lat:31,lng:29.9,name:'Alex'},{lat:31,lng:30.5,name:'Damanhur'},{lat:9,lng:38,name:'Ethiopia'},{lat:4,lng:-72,name:'Colombia'},{lat:15,lng:44,name:'Yemen'}];
+function latLngTo3D(lat,lng,rot){
+  const la=lat*Math.PI/180,ln=(lng+rot)*Math.PI/180;
+  return{x:Math.cos(la)*Math.cos(ln),y:Math.sin(la),z:Math.cos(la)*Math.sin(ln)}
+}
+function drawGlobe(){
+  gCtx.clearRect(0,0,420,420);
+  const cx=210,cy=210,r=180;
+  gCtx.beginPath();gCtx.arc(cx,cy,r,0,Math.PI*2);
+  const grad=gCtx.createRadialGradient(cx-40,cy-40,10,cx,cy,r);
+  grad.addColorStop(0,'rgba(26,18,9,0.9)');grad.addColorStop(1,'rgba(13,9,5,0.95)');
+  gCtx.fillStyle=grad;gCtx.fill();
+  gCtx.strokeStyle='rgba(201,168,76,0.15)';gCtx.lineWidth=0.5;gCtx.stroke();
+  for(let la=-80;la<=80;la+=20){
+    gCtx.beginPath();let first=true;
+    for(let lo=0;lo<=360;lo+=5){
+      const p=latLngTo3D(la,lo,angle);if(p.z<0){first=true;continue}
+      const sx=cx+r*p.x,sy=cy-r*p.y;
+      if(first){gCtx.moveTo(sx,sy);first=false}else gCtx.lineTo(sx,sy)
+    }
+    gCtx.strokeStyle='rgba(201,168,76,0.08)';gCtx.stroke()
+  }
+  for(let lo=0;lo<360;lo+=20){
+    gCtx.beginPath();let first=true;
+    for(let la=-90;la<=90;la+=5){
+      const p=latLngTo3D(la,lo,angle);if(p.z<0){first=true;continue}
+      const sx=cx+r*p.x,sy=cy-r*p.y;
+      if(first){gCtx.moveTo(sx,sy);first=false}else gCtx.lineTo(sx,sy)
+    }
+    gCtx.strokeStyle='rgba(201,168,76,0.06)';gCtx.stroke()
+  }
+  locs.forEach(loc=>{
+    const p=latLngTo3D(loc.lat,loc.lng,angle);if(p.z<0.1)return;
+    const sx=cx+r*p.x,sy=cy-r*p.y;
+    const isBlackZone=['Cairo','Alex','Damanhur'].includes(loc.name);
+    gCtx.beginPath();gCtx.arc(sx,sy,isBlackZone?5:3,0,Math.PI*2);
+    gCtx.fillStyle=isBlackZone?'#c9a84c':'rgba(201,168,76,0.35)';gCtx.fill();
+    if(isBlackZone){
+      gCtx.beginPath();gCtx.arc(sx,sy,10,0,Math.PI*2);
+      gCtx.strokeStyle='rgba(201,168,76,0.25)';gCtx.lineWidth=1;gCtx.stroke()
+    }
+    gCtx.fillStyle='rgba(232,213,176,0.7)';gCtx.font='bold 10px DM Sans';
+    gCtx.fillText(loc.name,sx+8,sy+4)
+  });
+  angle+=0.003;requestAnimationFrame(drawGlobe)
+}drawGlobe();
+
+function activateCard(card,idx){
+  document.querySelectorAll('.loc-card').forEach(c=>c.classList.remove('active'));
+  card.classList.add('active')
+}
+
+let cartCount=0,cartItems=[];
+function toggleCart(){
+  const ov=document.getElementById('cartOverlay');
+  ov.style.display=ov.style.display==='flex'?'none':'flex'
+}
+document.querySelectorAll('.card-price').forEach((p,i)=>{
+  p.style.cursor='none';
+  const names=['Black Zone Signature','Ristretto Noire','V60 Bright Ethiopia','Midnight Cold Brew'];
+  const prices=[85,75,95,90];
+  p.addEventListener('click',()=>{
+    cartCount++;cartItems.push({name:names[i%4],price:prices[i%4]});
+    document.getElementById('cartBadge').textContent=cartCount;
+    const ci=document.getElementById('cartItems');
+    ci.innerHTML=cartItems.map(it=>`<div style="display:flex;justify-content:space-between;padding:0.8rem 0;border-bottom:0.5px solid rgba(201,168,76,0.08);font-size:0.82rem"><span style="color:var(--crema)">${it.name}</span><span style="color:var(--gold)">EGP ${it.price}</span></div>`).join('');
+    const total=cartItems.reduce((s,it)=>s+it.price,0);
+    document.getElementById('cartTotal').textContent='EGP '+total;
+    const btn=document.getElementById('cartBtn');
+    btn.style.transform='scale(1.3)';setTimeout(()=>btn.style.transform='scale(1)',300)
+  })
+});
+
+function subscribe(){
+  const v=document.getElementById('emailInput').value;
+  const msg=document.getElementById('subMsg');
+  if(v&&v.includes('@')){msg.textContent='✦ Welcome to the inner circle.';document.getElementById('emailInput').value=''}
+  else{msg.style.color='var(--terracotta)';msg.textContent='Please enter a valid email.'}
+}
+
+window.addEventListener('resize',()=>{
+  bgCanvas.width=window.innerWidth;bgCanvas.height=window.innerHeight;
+  bCanvas.width=window.innerWidth;bCanvas.height=window.innerHeight
+});
+</script>
+</body>
+</html>
