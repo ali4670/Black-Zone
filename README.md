@@ -1,5 +1,7 @@
 # Black Zone (Coffee Website)
 
+![Project banner](./assets/banner.svg)
+
 A static website project for **Black Zone Coffee** (HTML/CSS/JS versions and backups).
 
 ## Overview
